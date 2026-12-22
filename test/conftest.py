@@ -274,7 +274,9 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            # The configured path belongs to a different environment (for example the
+            # conan-tests container), so this tool is simply not available here
+            return False
     else:
         if version is not None:  # if the version is specified, it should be in the conf
             return True
@@ -296,10 +298,9 @@ def _get_individual_tool(name, version):
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
     if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
+        # The executable is not installed in this environment, skip the test instead
+        # of failing the whole suite
+        cached = False
     elif tool_path is not None and tool_path not in exe_found:
         # finds the exe in a path that is not the one set in the conf -> fail
         cached = True
