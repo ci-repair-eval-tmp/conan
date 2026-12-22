@@ -263,6 +263,10 @@ class _ConfValue:
                 new_value = other._value.copy()
                 new_value.update(self._value)
                 self._value = new_value
+        elif isinstance(self._value, numbers.Number) \
+                and isinstance(other._value, numbers.Number):
+            # Different numeric types (e.g. int and float) are compatible, self has priority
+            pass
         elif self._value is None or other._value is None:
             # It means any of those values were an "unset" so doing nothing because we don't
             # really know the original value type
