@@ -404,12 +404,15 @@ class EnvVars:
             os.environ.update(old_env)
 
     def save_dotenv(self, file_location):
-        filepath = os.path.dirname(file_location)
-        result = [f'CONAN_DOTENV_FOLDER="{os.path.abspath(filepath)}"']
+        filepath = os.path.dirname(os.path.abspath(file_location))
+        result = [f'CONAN_DOTENV_FOLDER="{filepath}"']
         abs_base_path, new_path = relativize_paths(self._conanfile, "${CONAN_DOTENV_FOLDER}")
         for varname, varvalues in self._values.items():
             value = varvalues.get_str("${{{name}}}", subsystem=self._subsystem, pathsep=self._pathsep,
                                       root_path=abs_base_path, script_path=new_path)
+            if varvalues.is_path:
+                # dotenv files are commonly consumed on different platforms, use forward slashes
+                value = value.replace("\\", "/")
             result.append('{}="{}"'.format(varname, value))
         content = "\n".join(result)
         save(file_location, content)
@@ -581,7 +584,8 @@ class EnvVars:
             self.save_sh(path)
 
         if self._conanfile.conf.get("tools.env:dotenv", check_type=bool):
-            self.save_dotenv(f"{name}.env")
+            dotenv_path = os.path.join(self._conanfile.generators_folder, f"{name}.env")
+            self.save_dotenv(dotenv_path)
 
         if self._scope:
             register_env_script(self._conanfile, path, self._scope)
