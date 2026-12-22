@@ -267,6 +267,9 @@ class _ConfValue:
             # It means any of those values were an "unset" so doing nothing because we don't
             # really know the original value type
             pass
+        elif isinstance(self._value, numbers.Number) and isinstance(other._value, numbers.Number):
+            # Numeric values are compatible even if their type differs, self has priority
+            pass
         elif o_type != v_type:
             raise ConanException("It's not possible to compose {} values "
                                  "and {} ones.".format(v_type.__name__, o_type.__name__))
