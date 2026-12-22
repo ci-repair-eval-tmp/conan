@@ -113,8 +113,23 @@ class Git:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            # The commit can be the tip of a remote branch or tag that is not tracked locally,
+            # like in a shallow clone, so check the refs advertised by the remote.
+            remote_refs = self.run(f"ls-remote {remote}")
+            for ref_line in remote_refs.splitlines():
+                if ref_line.split(maxsplit=1)[0] == commit:
+                    return True
+        except (Exception,):
+            pass
+
+        try:
+            # This will raise if commit not present. ``--refetch`` is necessary to force the
+            # remote to verify the commit, because a plain ``--dry-run`` fetch is a no-op that
+            # succeeds whenever the commit object already exists locally, even if it was never
+            # pushed to the remote. ``--depth=1`` would also make the remote verify it, but it
+            # has the side effect of writing the commit to ``.git/shallow``, making it appear as
+            # "grafted" in the git log.
+            self.run(f"fetch {remote} --dry-run --refetch {commit}")
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
