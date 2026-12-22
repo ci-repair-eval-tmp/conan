@@ -29,7 +29,17 @@ def _cmake_cmd_line_args(conanfile, generator):
             # trying to avoid issues with powershell and - : characters preceded by --
             # -verbosity -> /verbosity
             # https://github.com/PowerShell/PowerShell/issues/17399
-            if conanfile.conf.get("tools.env.virtualenv:powershell"):
+            # The conf can be a legacy boolean value or the powershell executable to use
+            # ("powershell.exe", "pwsh"...). The .ps1 launchers are only used in the latter case
+            # (same logic as Environment.save_script())
+            powershell = conanfile.conf.get("tools.env.virtualenv:powershell")
+            is_ps1 = False
+            if powershell is not None:
+                try:
+                    is_ps1 = conanfile.conf.get("tools.env.virtualenv:powershell", check_type=bool)
+                except ConanException:
+                    is_ps1 = True  # It is the powershell executable, so .ps1 launchers are used
+            if is_ps1:
                 verbosity = verbosity.replace('-', '/', 1)
             args.append(verbosity)
 
