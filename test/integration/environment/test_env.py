@@ -871,7 +871,9 @@ def test_dotenv():
     c.run("install . -pr=myprofile")
     dotenv = c.load("conanbuildenv.env")
     assert f'CONAN_DOTENV_FOLDER="{c.current_folder}"' in dotenv
-    assert r'MYOTHER_PATH="${CONAN_DOTENV_FOLDER}\my\rel\path;${MYOTHER_PATH}"' in dotenv
-    assert 'MYPATH="${MYPATH};/some/path/here"' in dotenv
+    relative_other_path = os.path.relpath(other_path, c.current_folder)
+    other_path_in_dotenv = os.path.join("${CONAN_DOTENV_FOLDER}", relative_other_path)
+    assert f'MYOTHER_PATH="{other_path_in_dotenv}{os.pathsep}${{MYOTHER_PATH}}"' in dotenv
+    assert f'MYPATH="${{MYPATH}}{os.pathsep}/some/path/here"' in dotenv
     assert 'MYVAR3="${MYVAR3} MyVal3"' in dotenv
     assert 'MYVAR1="MyVal1"' in dotenv
