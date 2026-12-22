@@ -112,13 +112,48 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
+        # The "fetch --depth=1" fallback is needed to check commits that are not reachable from
+        # any remote branch, but it has the side effect of marking the local repository as
+        # shallow, so the commits appear as "grafted" in the git log. The shallow state is saved
+        # before the check and restored afterwards, as it shouldn't modify the user repository,
+        # see https://github.com/conan-io/conan/issues/18295
+        shallow_file = self._shallow_file()
+        shallow_state = None
+        if shallow_file is not None:
+            try:
+                with open(shallow_file, "rb") as f:
+                    shallow_state = f.read()
+            except FileNotFoundError:
+                shallow_state = None
+            except OSError:
+                shallow_file = None
         try:
             # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            self.run(f"fetch {remote} --dry-run --depth=1 {commit}")
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
             return False
+        finally:
+            # The check must not modify the user repository, restore the previous shallow state
+            if shallow_file is not None:
+                try:
+                    if shallow_state is None:
+                        if os.path.exists(shallow_file):
+                            os.remove(shallow_file)
+                    else:
+                        with open(shallow_file, "wb") as f:
+                            f.write(shallow_state)
+                except OSError:
+                    pass
+
+    def _shallow_file(self):
+        """ Returns the path to the ".git/shallow" file, or None if it cannot be resolved """
+        try:
+            path = self.run("rev-parse --git-path shallow")
+        except Exception:
+            return None
+        return path if os.path.isabs(path) else os.path.join(self.folder, path)
 
     def is_dirty(self, repository=False):
         """
