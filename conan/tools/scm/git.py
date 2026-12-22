@@ -1,5 +1,7 @@
 import fnmatch
 import os
+import subprocess
+import tempfile
 
 from conan.api.output import Color
 from conan.tools.files import chdir, update_conandata
@@ -112,13 +114,26 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
-        try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
-            return True
-        except (Exception,):
-            # Don't raise an error because the fetch could fail for many more reasons than the branch.
+        url = self.get_remote_url(remote)
+        if not url:
             return False
+        # Fetch in a temporary, empty repository. A plain ``fetch --dry-run`` in the current
+        # repository can succeed without checking the remote when the commit already exists
+        # locally (which is the common case for an unpushed commit). Using ``--depth=1`` forces
+        # the remote to validate the commit, while the temporary repository prevents adding a
+        # shallow "grafted" marker to the user's repository.
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                subprocess.run(["git", "init", "--bare", tmp], check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["git", "--git-dir", tmp, "fetch", "--depth=1", url, commit],
+                               check=True, cwd=self.folder,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+            except (OSError, subprocess.CalledProcessError):
+                # Don't raise an error because the fetch could fail for many more reasons than
+                # the branch.
+                return False
 
     def is_dirty(self, repository=False):
         """
