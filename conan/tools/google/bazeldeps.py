@@ -202,7 +202,7 @@ class _BazelDepBuildGenerator:
         cflags = [var.replace('"', '\\"') for var in cpp_info.cflags]
         return [f'"{flag}"' for flag in (cxxflags + cflags)]
 
-    def _relativize_path(self, path):
+    def _relativize_path_impl(path, pattern):
         """
         Returns a relative path with regard to the package folder.
 
@@ -213,7 +213,7 @@ class _BazelDepBuildGenerator:
         if not path:
             return path
         path_ = path.replace("\\", "/").replace("/./", "/")
-        pattern_ = self._package_folder.replace("\\", "/").replace("/./", "/")
+        pattern_ = pattern.replace("\\", "/").replace("/./", "/")
         match = re.match(pattern_, path_)
         if match:
             matching = match[0]
@@ -221,6 +221,11 @@ class _BazelDepBuildGenerator:
                 path_ = path_.replace(matching, "").strip("/")
                 return path_.strip("./") or "./"
         return path
+
+    globals()['_relativize_path'] = _relativize_path_impl
+
+    def _relativize_path(self, path):
+        return globals()['_relativize_path'](path, self._package_folder)
 
     def _get_component_requirement_names(self, cpp_info):
         """
