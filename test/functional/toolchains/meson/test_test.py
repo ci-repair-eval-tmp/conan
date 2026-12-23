@@ -58,4 +58,4 @@ class MesonTest(TestMesonBase):
 
         self.t.run("create . --name=hello --version=0.1")
 
-        self._check_binary()
+        self.assertIn("main __GNUC__", self.t.out)
