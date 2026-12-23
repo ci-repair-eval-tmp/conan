@@ -101,6 +101,8 @@ class SettingsItem:
 
     def _validate(self, value):
         value = str(value) if value is not None else None
+        if value is None:
+            return None
         is_universal = is_universal_arch(value, self._definition) if self._name == "settings.arch" else False
         if "ANY" not in self._definition and value not in self._definition and not is_universal:
             raise ConanException(bad_value_msg(self._name, value, self._definition))
@@ -316,6 +318,8 @@ class Settings(object):
                 for setting in list_settings[:-1]:
                     attr = getattr(attr, setting)
                 value = str(value) if value is not None else None
+                if value == "None":
+                    value = None
                 setattr(attr, list_settings[-1], value)
             except ConanException:  # fails if receiving settings doesn't have it defined
                 if raise_undefined:
