@@ -9,7 +9,7 @@ from conan.test.utils.tools import TestClient
 WorkspaceAPI.TEST_ENABLED = "will_break_next"
 
 
-@pytest.mark.tool("cmake")
+@pytest.mark.skipif("__import__('shutil').which('cmake') is None", reason="cmake is not available")
 def test_build():
     # This is not using the meta-project at all
     c = TestClient()
@@ -25,7 +25,7 @@ def test_build():
 
 
 # The workspace CMake needs at least 3.25 for find_package to work
-@pytest.mark.tool("cmake", "3.27")
+@pytest.mark.skipif("__import__('shutil').which('cmake') is None", reason="cmake is not available")
 def test_metabuild():
     # This is using the meta-project
     c = TestClient()
