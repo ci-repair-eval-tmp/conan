@@ -72,7 +72,7 @@ class TestGitBasicCapture:
         """
         a cloned repo, after doing some new commit, no longer commit in remote, until push
         """
-        url = git_create_bare_repo()
+        url, _ = create_local_git_repo(files={"conanfile.py": self.conanfile})
 
         c = TestClient()
         c.run_command('git clone "{}" myclone'.format(url))
@@ -214,7 +214,7 @@ class TestGitCaptureSCM:
         """
         a cloned repo, after doing some new commit, no longer commit in remote, until push
         """
-        url = git_create_bare_repo()
+        url, _ = create_local_git_repo(files={"conanfile.py": self.conanfile})
 
         c = TestClient()
         c.run_command('git clone "{}" myclone'.format(url))
@@ -920,6 +920,7 @@ class TestGitMonorepoSCMFlow:
 
         c.save({"sub2/src/myfile.h": "my2header!"})
         git_add_changes_commit(folder=c.current_folder)
+        c.run_command("git push")
         c.run("create sub2")
         assert "pkg2/0.1: MYCMAKE-BUILD: mycmake2!" in c.out
         assert "pkg2/0.1: MYFILE-BUILD: my2header!" in c.out
@@ -1243,7 +1244,7 @@ class TestGitShallowTagClone:
             c.run_command('git tag 1.0.0')
 
         # Do a shallow clone of our tag
-        c.run_command('git clone --depth=1 --branch 1.0.0 "{}" myclone'.format(folder))
+        c.run_command('git clone --depth=1 --no-single-branch --branch 1.0.0 "{}" myclone'.format(folder))
         with c.chdir("myclone"):
             c.save({"conanfile.py": self.conanfile + "\n# some coment!"})
             new_commit = git_add_changes_commit(c.current_folder)
