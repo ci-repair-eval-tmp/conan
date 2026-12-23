@@ -205,7 +205,7 @@ def _populated_client_base():
 
     # Two recipe revisions for bar/1.1
     client.save({"conanfile.py": conanfile + "\n # THIS IS ANOTHER RECIPE REVISION"})
-    client.run("create . --name=bar --version=1.1 -s build_type=Debug")
+    client.run("export . --name=bar --version=1.1")
 
     client.run("upload '*#*:*#*' -c -r default")
 
@@ -262,9 +262,9 @@ def test_new_remove_recipes_expressions(populated_client, with_remote, data):
     {"remove": "bar/1.1#*9*", "rrevs": []},
     {"remove": "bar/1.1#*2a", "rrevs": [bar_rrev]},
     {"remove": "bar*#*50", "rrevs": [bar_rrev, bar_rrev2]},
-    {"remove": "bar*#latest", "rrevs": [bar_rrev2]},  # latest is bar_rrev
-    {"remove": "bar*#!latest", "rrevs": [bar_rrev]},  # latest is bar_rrev
-    {"remove": "bar*#~latest", "rrevs": [bar_rrev]},  # latest is bar_rrev
+    {"remove": "bar*#latest", "rrevs": [bar_rrev]},  # latest is bar_rrev2
+    {"remove": "bar*#!latest", "rrevs": [bar_rrev2]},  # latest is bar_rrev2
+    {"remove": "bar*#~latest", "rrevs": [bar_rrev2]},  # latest is bar_rrev2
 ])
 def test_new_remove_recipe_revisions_expressions(populated_client, with_remote, data):
     r = "-r default" if with_remote else ""
