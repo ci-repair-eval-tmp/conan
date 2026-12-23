@@ -121,7 +121,7 @@ class ConfigAPI:
         return self._helpers.global_conf.show(pattern)
 
     @staticmethod
-    def conf_list():
+    def global_conf_list():
         """ list all the available built-in configurations
         """
         return BUILT_IN_CONFS
