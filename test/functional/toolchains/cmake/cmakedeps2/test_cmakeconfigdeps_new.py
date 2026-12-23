@@ -1054,7 +1054,6 @@ def test_build_modules_custom_script(tool_requires):
     assert "Hello myfunction!!!!" in client.out
 
 
-@pytest.mark.tool("cmake")
 class TestProtobuf:
 
     @pytest.fixture()
@@ -1230,7 +1229,6 @@ class TestProtobuf:
         assert "protobuf: Release!" in c.out
 
 
-@pytest.mark.tool("cmake", "3.27")
 class TestConfigs:
     @pytest.mark.skipif(platform.system() != "Windows", reason="Only MSVC multi-conf")
     def test_multi_config(self, matrix_client):
@@ -1346,7 +1344,6 @@ class TestConfigs:
         assert "app/0.1: Hello World Debug!" in c.out
 
 
-@pytest.mark.tool("cmake", "3.23")
 class TestCMakeTry:
 
     def test_check_c_source_compiles(self, matrix_client):
@@ -1394,7 +1391,6 @@ class TestCMakeTry:
 
 class TestCMakeComponents:
 
-    @pytest.mark.tool("cmake")
     @pytest.mark.parametrize("components, found", [("comp1", True), ("compX", False)])
     def test_components(self, components, found):
         c = TestClient()
