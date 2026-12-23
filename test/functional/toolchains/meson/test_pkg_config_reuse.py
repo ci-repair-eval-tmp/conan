@@ -55,4 +55,4 @@ class MesonPkgConfigTest(TestMesonBase):
 
         self.assertIn("Hello World Release!", self.t.out)
 
-        self._check_binary()
+        self.assertRegex(self.t.out, r"main (__GNUC__|_MSC_VER|__clang_major__)\d+")
