@@ -383,5 +383,10 @@ class TestCyclonedx:
         content = tc.load(cyclone_path)
         content_json = json.loads(content)
 
-        assert content_json["components"][0]["bom-ref"].split("?user=")[1] == f"{user}?channel={channel}" if channel else user
-        assert content_json["dependencies"][0]["dependsOn"][0].split("?user=")[1] == f"{user_dep}?channel={channel_dep}" if channel_dep else user_dep
+        component_ref = content_json["components"][0]["bom-ref"]
+        component_user_channel = component_ref.partition("?user=")[2]
+        assert component_user_channel == (f"{user}?channel={channel}" if channel else user)
+
+        dep_ref = content_json["dependencies"][0]["dependsOn"][0]
+        dep_user_channel = dep_ref.partition("?user=")[2]
+        assert dep_user_channel == (f"{user_dep}?channel={channel_dep}" if channel_dep else user_dep)

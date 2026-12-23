@@ -198,9 +198,16 @@ def _calculate_licenses(component):
     ]
 
 def _calculate_bomref(component):
-    user = "&user={component.ref.user}" if component.ref.user else ""
-    channel = "&channel={component.ref.channel}" if component.ref.channel else ""
-    return f"pkg:conan/{component.name}@{component.ref.version}?rref={component.ref.revision}{user}{channel}"
+    qualifiers = []
+    if component.ref.revision:
+        qualifiers.append(f"rref={component.ref.revision}")
+    if component.ref.user:
+        qualifiers.append(f"user={component.ref.user}")
+    if component.ref.channel:
+        qualifiers.append(f"channel={component.ref.channel}")
+    if qualifiers:
+        return f"pkg:conan/{component.name}@{component.ref.version}?{'&'.join(qualifiers)}"
+    return f"pkg:conan/{component.name}@{component.ref.version}"
 
 
 
