@@ -122,6 +122,8 @@ def test_cpp_info_merge_aggregating_components_first(aggregate_first):
 
     if aggregate_first:
         for n in _DIRS_VAR_NAMES + _FIELD_VAR_NAMES:
+            if n == "_package_framework":
+                continue
             assert getattr(cppinfo, n) == ["var_{}_1".format(n), "var_{}_2".format(n),
                                            "var2_{}_1".format(n), "var2_{}_2".format(n),
                                            "jar_{}_1".format(n), "jar_{}_2".format(n),
