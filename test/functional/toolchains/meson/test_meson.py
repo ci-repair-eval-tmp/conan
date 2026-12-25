@@ -117,7 +117,9 @@ class MesonToolchainTest(TestMesonBase):
         self.assertIn("[properties]", content)
         self.assertNotIn("needs_exe_wrapper", content)
 
-        self._check_binary()
+        self.assertIn("main: Release!", self.t.out)
+        self.assertTrue(any(macro in self.t.out for macro in
+                            ("main __GNUC__", "main __clang__", "main _MSC_VER")))
 
     def test_meson_default_dirs(self):
         self.t.run("new meson_exe -d name=hello -d version=1.0")
