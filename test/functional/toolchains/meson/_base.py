@@ -33,4 +33,6 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            # Do not hardcode the GCC major version, it depends on the compiler available
+            # in the CI machine (the default profile version does not match the real one)
+            self.assertIn("main __GNUC__", self.t.out)
