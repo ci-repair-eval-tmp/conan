@@ -112,9 +112,22 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
+        # If this is not a shallow clone, the remote-tracking branches are complete, so the
+        # commit not being in any of them means it is not in the remote.
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            is_shallow = self.run("rev-parse --is-shallow-repository").strip() == "true"
+        except Exception:
+            is_shallow = False
+        if not is_shallow:
+            return False
+
+        try:
+            # A shallow (--depth=1) fetch forces the remote to validate the commit, so a commit
+            # that only exists locally is not wrongly reported as being in the remote (a plain
+            # fetch does not check it, as the commit is already present in the local repository).
+            # It is only done for already shallow clones, as it would turn a regular clone into
+            # a shallow ("grafted") one.
+            self.run(f"fetch {remote} --dry-run --depth=1 {commit}")
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
