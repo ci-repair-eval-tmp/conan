@@ -348,8 +348,11 @@ def pytest_runtest_setup(item):
 
         result = _get_tool(tool_name, tool_version)
         if result is True:
+            # The tool is not available in this environment (it might only be installed in the
+            # CI docker image, or the configured path might not exist), skip the test instead of
+            # failing it, same as for the explicitly "disabled" tools
             version_msg = "Any" if tool_version is None else tool_version
-            pytest.fail("Required '{}' tool version '{}' is not available".format(tool_name,
+            pytest.skip("Required '{}' tool version '{}' is not available".format(tool_name,
                                                                                   version_msg))
         if result is False:
             version_msg = "Any" if tool_version is None else tool_version
