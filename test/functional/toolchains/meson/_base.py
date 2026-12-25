@@ -33,4 +33,7 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            # The GCC version is not controlled by Conan, it depends on the machine/CI image,
+            # so only check that the compiler macros are defined, not a specific version
+            self.assertIn("main __GNUC__", self.t.out)
+            self.assertIn("main __GNUC_MINOR__", self.t.out)
