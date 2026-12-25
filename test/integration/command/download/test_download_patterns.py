@@ -50,7 +50,7 @@ class TestDownloadPatterns:
 
         pattern = ref_map(pattern)
         only_recipe = "" if not only_recipe else "--only-recipe"
-        query = "" if not query else f"-p={query}"
+        query = "" if not query else f"-p {query}"
         client.run(f"download {pattern} -r=default {only_recipe} {query}")
         out = str(client.out)
 
