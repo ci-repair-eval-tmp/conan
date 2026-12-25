@@ -5,6 +5,7 @@ from conan.test.utils.tools import TestClient
 
 
 def test_inject_generators_conf():
+    from conan.test.assets.genconanfile import GenConanfile
     tc = TestClient(light=True)
     tc.save({"tool/conanfile.py": textwrap.dedent("""
         from conan import ConanFile
