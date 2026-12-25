@@ -111,14 +111,7 @@ class Git:
                 return True
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
-
-        try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
-            return True
-        except (Exception,):
-            # Don't raise an error because the fetch could fail for many more reasons than the branch.
-            return False
+        return False
 
     def is_dirty(self, repository=False):
         """
