@@ -17,7 +17,7 @@ def gen_file(template, **context):
 
 @pytest.mark.parametrize('shared', [False, True])
 @pytest.mark.skipif(platform.system() != "Linux", reason="QBS only for Linux now")
-@pytest.mark.tool("qbs")
+@pytest.mark.skipif(__import__('shutil').which('qbs') is None, reason='QBS is not installed')
 def test_api_qbs_create_lib(shared):
     client = TestClient()
     client.run("new qbs_lib -d name=hello -d version=1.0")
@@ -26,7 +26,7 @@ def test_api_qbs_create_lib(shared):
 
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="QBS only for Linux now")
-@pytest.mark.tool("qbs")
+@pytest.mark.skipif(__import__('shutil').which('qbs') is None, reason='QBS is not installed')
 def test_qbs_all_products():
     client = TestClient()
 
@@ -67,7 +67,7 @@ def test_qbs_all_products():
 
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="QBS only for Linux now")
-@pytest.mark.tool("qbs")
+@pytest.mark.skipif(__import__('shutil').which('qbs') is None, reason='QBS is not installed')
 def test_qbs_specific_products():
     client = TestClient()
 
@@ -108,7 +108,7 @@ def test_qbs_specific_products():
 
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="QBS only for Linux now")
-@pytest.mark.tool("qbs")
+@pytest.mark.skipif(__import__('shutil').which('qbs') is None, reason='QBS is not installed')
 def test_qbs_multiple_configurations():
     client = TestClient()
 

@@ -6,7 +6,7 @@ import pytest
 from conan.test.utils.tools import TestClient
 
 
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.21")
 def test_cmake_presets_with_user_presets_file():
     """ Test the integration of the generated one with a user root CMakePresets.json
     """

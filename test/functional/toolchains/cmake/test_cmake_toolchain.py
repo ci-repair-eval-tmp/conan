@@ -74,7 +74,7 @@ def test_cmake_toolchain_custom_toolchain():
 
 @pytest.mark.skipif(platform.system() != "Darwin",
                     reason="Single config test, Linux CI still without 3.23")
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 @pytest.mark.parametrize("existing_user_presets", [None, "user_provided", "conan_generated"])
 def test_cmake_user_presets_load(existing_user_presets):
     """
@@ -191,7 +191,7 @@ def test_cmake_toolchain_without_build_type():
 
 
 @pytest.mark.skipif(platform.system() != "Windows", reason="Only on Windows with msvc")
-@pytest.mark.tool("cmake")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_toolchain_cmake_vs_debugger_environment():
     client = TestClient()
     client.save({"conanfile.py": GenConanfile("pkg", "1.0").with_package_type("shared-library")
@@ -520,7 +520,7 @@ def test_cmake_toolchain_runtime_types_cmake_older_than_3_15():
 @pytest.mark.skipif(platform.system() != "Windows", reason="Only for windows")
 class TestWinSDKVersion:
 
-    @pytest.mark.tool("cmake", "3.23")
+    @pytest.mark.tool("cmake", "3.15")
     @pytest.mark.tool("visual_studio", "17")
     def test_cmake_toolchain_winsdk_version(self):
         # This test passes also with CMake 3.28, as long as cmake_minimum_required(VERSION 3.27)
@@ -556,7 +556,7 @@ class TestWinSDKVersion:
         assert "Conan toolchain: CMAKE_GENERATOR_PLATFORM=x64,version=10.0" in client.out
 
 
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_presets_missing_option():
     client = TestClient(path_with_spaces=False)
 
@@ -567,7 +567,7 @@ def test_cmake_presets_missing_option():
     assert os.path.exists(os.path.join(client.current_folder, "build", "Release", "generators"))
 
 
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_presets_missing_setting():
     client = TestClient(path_with_spaces=False)
     client.run("new cmake_exe -d name=hello -d version=0.1")
@@ -577,7 +577,7 @@ def test_cmake_presets_missing_setting():
     assert os.path.exists(os.path.join(client.current_folder, "build", "Release", "generators"))
 
 
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_presets_multiple_settings_single_config():
     client = TestClient(path_with_spaces=False)
     client.run("new cmake_exe -d name=hello -d version=0.1")
@@ -733,7 +733,7 @@ def test_remove_missing_presets():
     assert "gcc-11" in contents["include"][1]
 
 
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_presets_options_single_config():
     client = TestClient(path_with_spaces=False)
     client.run("new cmake_lib -d name=hello -d version=0.1")
@@ -990,7 +990,7 @@ def test_cmake_presets_with_conanfile_txt():
 
 @pytest.mark.skipif(platform.system() != "Windows", reason="Needs windows")
 @pytest.mark.tool("ninja")
-@pytest.mark.tool("cmake", "3.23")
+@pytest.mark.tool("cmake", "3.15")
 def test_cmake_presets_with_conanfile_txt_ninja():
     c = TestClient()
 
@@ -1468,7 +1468,7 @@ def test_no_build_type():
     assert "Don't specify 'build_type' at build time" not in client.out
 
 
-@pytest.mark.tool("cmake", "3.19")
+@pytest.mark.tool("cmake", "3.15")
 def test_redirect_stdout():
     client = TestClient()
     conanfile = textwrap.dedent("""
@@ -1729,7 +1729,7 @@ class TestEnvironmentInPresets:
         assert "tests passed" in c.out
 
 
-@pytest.mark.tool("cmake")
+@pytest.mark.tool("cmake", "3.15")
 @pytest.mark.skipif(platform.system() != "Windows", reason="neeed multi-config")
 def test_cmake_toolchain_cxxflags_multi_config():
     c = TestClient()
@@ -1925,7 +1925,7 @@ def test_cmake_toolchain_ninja_multi_config():
     assert 'DEFINE conan_test_complex="1 2"!' in c.out
 
 
-@pytest.mark.tool("cmake")
+@pytest.mark.tool("cmake", "3.15")
 @pytest.mark.skipif(platform.system() != "Darwin", reason="Only needs to run once, no need for extra platforms")
 def test_cxx_version_not_overriden_if_hardcoded():
     """Any C++ standard set in the CMakeLists.txt will have priority even if the
@@ -1950,7 +1950,7 @@ def test_cxx_version_not_overriden_if_hardcoded():
     assert "Warning: Standard CMAKE_CXX_STANDARD value defined in conan_toolchain.cmake to 17 has been modified to 17" not in tc.out
 
 
-@pytest.mark.tool("cmake", "3.23")  # Android complains if <3.19
+@pytest.mark.tool("cmake", "3.15")  # Android complains if <3.19
 @pytest.mark.tool("android_ndk")
 @pytest.mark.skipif(platform.system() != "Darwin", reason="NDK only installed on MAC")
 def test_cmake_toolchain_crossbuild_set_cmake_compiler():

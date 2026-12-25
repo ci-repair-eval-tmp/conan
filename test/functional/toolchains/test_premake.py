@@ -8,7 +8,7 @@ from conan.test.assets.sources import gen_function_cpp
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="Premake only installed on Linux CI machines")
 @pytest.mark.skipif(platform.machine() != "x86_64", reason="Premake Legacy generator only supports x86_64 machines")
-@pytest.mark.tool("premake")
+@pytest.mark.skipif(not (__import__("shutil").which("premake") or __import__("shutil").which("premake5")), reason="premake not installed")
 def test_premake_legacy(matrix_client):
     c = matrix_client
     conanfile = textwrap.dedent("""
@@ -77,7 +77,7 @@ def test_premake_legacy(matrix_client):
 
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="Only for Linux now")
-@pytest.mark.tool("premake")
+@pytest.mark.skipif(not (__import__("shutil").which("premake") or __import__("shutil").which("premake5")), reason="premake not installed")
 def test_premake_new_generator():
     c = TestClient()
     c.run("new premake_lib -d name=lib -d version=0.1 -o lib")
@@ -91,7 +91,7 @@ def test_premake_new_generator():
 
 
 @pytest.mark.skipif(platform.system() != "Linux", reason="Only for Linux now")
-@pytest.mark.tool("premake")
+@pytest.mark.skipif(not (__import__("shutil").which("premake") or __import__("shutil").which("premake5")), reason="premake not installed")
 def test_premake_shared_lib():
     c = TestClient()
     c.run("new premake_lib -d name=lib -d version=0.1 -o lib")
