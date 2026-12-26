@@ -870,8 +870,11 @@ def test_dotenv():
             "myprofile": myprofile})
     c.run("install . -pr=myprofile")
     dotenv = c.load("conanbuildenv.env")
+    # The path separator depends on the subsystem (Windows vs the rest)
+    pathsep = ";" if platform.system() == "Windows" else ":"
+    expected_other_path = os.path.join("${CONAN_DOTENV_FOLDER}", "my", "rel", "path")
     assert f'CONAN_DOTENV_FOLDER="{c.current_folder}"' in dotenv
-    assert r'MYOTHER_PATH="${CONAN_DOTENV_FOLDER}\my\rel\path;${MYOTHER_PATH}"' in dotenv
-    assert 'MYPATH="${MYPATH};/some/path/here"' in dotenv
+    assert f'MYOTHER_PATH="{expected_other_path}{pathsep}${{MYOTHER_PATH}}"' in dotenv
+    assert f'MYPATH="${{MYPATH}}{pathsep}/some/path/here"' in dotenv
     assert 'MYVAR3="${MYVAR3} MyVal3"' in dotenv
     assert 'MYVAR1="MyVal1"' in dotenv
