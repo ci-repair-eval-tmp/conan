@@ -113,8 +113,11 @@ class Git:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            # This will raise if commit not present. The --depth=1 is necessary to force the
+            # fetch to actually contact the remote for the commit. Without it, if the commit
+            # already exists locally (but was never pushed), git considers it up to date and
+            # the command succeeds, wrongly reporting the commit as available in the remote.
+            self.run(f"fetch {remote} --dry-run --depth=1 {commit}")
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
