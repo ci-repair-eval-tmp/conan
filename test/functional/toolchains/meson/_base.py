@@ -1,9 +1,19 @@
 import platform
+import subprocess
 import unittest
 
 import pytest
 
 from conan.test.utils.tools import TestClient
+
+
+def _gcc_major_version():
+    """ The __GNUC__ macro reported by the produced binary is the major version of the gcc
+    actually used to build, so it has to be queried from the environment instead of being
+    hardcoded to whatever compiler version the CI image happens to have
+    """
+    out = subprocess.check_output(["gcc", "-dumpversion"], text=True).strip()
+    return out.split(".")[0]
 
 
 @pytest.mark.tool("meson")
@@ -14,7 +24,7 @@ class TestMesonBase(unittest.TestCase):
         self.t = TestClient()
 
     def _check_binary(self):
-        # FIXME: Some values are hardcoded to match the CI setup
+        # FIXME: Some values are hardcoded to match the CI setup (macOS/Windows toolchains)
         host_arch = self.t.get_default_host_profile().settings['arch']
         arch_macro = {
             "gcc": {"armv8": "__aarch64__", "x86_64": "__x86_64__"},
@@ -33,4 +43,4 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            self.assertIn(f"main __GNUC__{_gcc_major_version()}", self.t.out)
