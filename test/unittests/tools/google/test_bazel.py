@@ -1,10 +1,11 @@
 import platform
+from types import SimpleNamespace
 
 import pytest
 
 from conan.test.utils.mocks import ConanFileMock
 from conan.tools.google import Bazel
-from conan.tools.google.bazeldeps import _relativize_path
+from conan.tools.google.bazeldeps import _BazelDepBuildGenerator
 
 
 @pytest.mark.skipif(platform.system() == "Windows", reason="Remove this skip for Conan 2.x"
@@ -31,11 +32,11 @@ def test_bazel_command_with_config_values():
     assert "bazel --bazelrc=/path/to/bazelrc clean" in commands
 
 
-@pytest.mark.parametrize("path, pattern, expected", [
+@pytest.mark.parametrize("path, package_folder, expected", [
     ("", "./", ""),
-    ("./", "", "./"),
-    ("/my/path/", "", "/my/path/"),
-    ("\\my\\path\\", "", "\\my\\path\\"),
+    ("./", "./", "./"),
+    ("/my/path/", "./", "/my/path/"),
+    ("\\my\\path\\", "./", "\\my\\path\\"),
     ("/my/path/absolute", ".*/path", "absolute"),
     ("/my/path/absolute", "/my/path", "absolute"),
     ("\\my\\path\\absolute", "/my/path", "absolute"),
@@ -46,5 +47,9 @@ def test_bazel_command_with_config_values():
     ("C:\\my\\path\\absolute\\with\\folder", ".*/absolute", "with/folder"),
     ("C:\\my\\path\\myabsolute\\with\\folder", ".*/absolute", "C:\\my\\path\\myabsolute\\with\\folder"),
 ])
-def test_bazeldeps_relativize_path(path, pattern, expected):
-    assert _relativize_path(path, pattern) == expected
+def test_bazeldeps_relativize_path(path, package_folder, expected):
+    # The relativization base is the dependency's package folder (the module-level helper
+    # was moved into _BazelDepBuildGenerator during the BazelDeps refactor).
+    generator = _BazelDepBuildGenerator.__new__(_BazelDepBuildGenerator)
+    generator._dep = SimpleNamespace(package_folder=package_folder)
+    assert generator._relativize_path(path) == expected
