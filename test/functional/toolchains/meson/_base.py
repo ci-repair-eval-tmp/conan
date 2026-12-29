@@ -14,7 +14,9 @@ class TestMesonBase(unittest.TestCase):
         self.t = TestClient()
 
     def _check_binary(self):
-        # FIXME: Some values are hardcoded to match the CI setup
+        # FIXME: The Darwin/Windows values below are hardcoded to match the CI setup.
+        # The gcc version in Linux is deliberately not hardcoded, as it is not
+        # controlled by the tests (the profile compiler.version is not enforced)
         host_arch = self.t.get_default_host_profile().settings['arch']
         arch_macro = {
             "gcc": {"armv8": "__aarch64__", "x86_64": "__x86_64__"},
@@ -33,4 +35,6 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            # The compiler that meson uses is the one available in the machine running
+            # the tests, so the gcc major version cannot be asserted, only the macro
+            self.assertRegex(self.t.out, r"main __GNUC__[0-9]+")
