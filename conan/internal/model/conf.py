@@ -151,6 +151,11 @@ def _is_profile_module(module_name):
     return any(pattern.match(module_name) for pattern in _profiles_modules_patterns)
 
 
+def _is_number(value):
+    # ``bool`` is a subclass of ``int``, but it is a different conf type, so it is excluded
+    return isinstance(value, numbers.Number) and not isinstance(value, bool)
+
+
 # FIXME: Refactor all the next classes because they are mostly the same as
 #        conan.tools.env.environment ones
 class _ConfVarPlaceHolder:
@@ -268,8 +273,11 @@ class _ConfValue:
             # really know the original value type
             pass
         elif o_type != v_type:
-            raise ConanException("It's not possible to compose {} values "
-                                 "and {} ones.".format(v_type.__name__, o_type.__name__))
+            # Different numeric types (e.g. int 10 and float 8.1) are compatible between them,
+            # the higher priority one (self) keeps its own value, no need to error
+            if not (_is_number(self._value) and _is_number(other._value)):
+                raise ConanException("It's not possible to compose {} values "
+                                     "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
 
     def set_relative_base_folder(self, folder):
