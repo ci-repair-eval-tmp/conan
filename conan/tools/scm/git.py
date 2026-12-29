@@ -1,5 +1,6 @@
 import fnmatch
 import os
+import tempfile
 
 from conan.api.output import Color
 from conan.tools.files import chdir, update_conandata
@@ -112,9 +113,23 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
+        # A plain "git fetch --dry-run <commit>" is not enough to check that the commit exists in
+        # the remote, the server can accept the request for a commit it doesn't have and return
+        # success. The "--depth=1" makes the server validate the commit, but doing that shallow
+        # fetch in this repository would turn it into a shallow one ("grafted" commits in the log),
+        # so the check is done in a temporal empty repository, that is discarded afterwards.
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            url = self.get_remote_url(remote)
+            if url is None:
+                return False
+            # Relative local paths must be absolute, they are resolved from the temporal folder
+            local_url = url if os.path.isabs(url) else os.path.join(self.folder, url)
+            if os.path.exists(local_url):
+                url = os.path.abspath(local_url).replace("\\", "/")
+            with tempfile.TemporaryDirectory() as tmp_folder:
+                check_output_runner(f'git init --bare "{tmp_folder}"')
+                check_output_runner(f'git -C "{tmp_folder}" fetch --dry-run --depth=1 '
+                                    f'"{url}" {commit}')
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
