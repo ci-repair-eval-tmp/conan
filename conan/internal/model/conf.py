@@ -267,7 +267,10 @@ class _ConfValue:
             # It means any of those values were an "unset" so doing nothing because we don't
             # really know the original value type
             pass
-        elif o_type != v_type:
+        elif o_type != v_type and not all(isinstance(v, numbers.Number)
+                                          for v in (self._value, other._value)):
+            # int and float are both numeric values, and the latest one (self) has precedence,
+            # so mixing them is valid, e.g. a global int conf and a package-scoped float conf
             raise ConanException("It's not possible to compose {} values "
                                  "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
