@@ -1,9 +1,10 @@
 import mock
+import shlex
 from unittest.mock import patch
 import pytest
 
 from conan.internal.api.detect.detect_api import _cc_compiler, detect_suncc_compiler, \
-    detect_intel_compiler
+    detect_intel_compiler, detect_gcc_compiler, detect_clang_compiler
 from conan.internal.api.profile.detect import detect_defaults_settings
 from conan.internal.model.version import Version
 from conan.test.utils.mocks import RedirectedTestOutput
@@ -86,3 +87,20 @@ def test_detect_compiler(function, version_return, expected_version):
     with mock.patch("conan.internal.api.detect.detect_api.detect_runner", mock.MagicMock(return_value=(0, version_return))):
         ret = function()
         assert ret == expected_version
+
+@pytest.mark.parametrize("function,version_return", [
+    [_cc_compiler, "cc (Rev3, Built by MSYS2 project) 14.1.0"],
+    [detect_gcc_compiler, "13.2.0"],
+    [detect_clang_compiler, "clang version 18.1.0"],
+    [detect_intel_compiler, "Intel C++ Compiler 2025.0"],
+    [detect_suncc_compiler, "Sun C 5.13"],
+])
+@patch("conan.internal.api.detect.detect_api.detect_runner")
+def test_detect_commands_are_valid_shell_commands(detect_runner_mock, function, version_return):
+    # detect_runner() runs the command through the shell, so an unbalanced quote makes the
+    # shell fail (rc!=0) and the detection silently return None
+    detect_runner_mock.return_value = 0, version_return
+    function()
+    assert detect_runner_mock.call_args_list
+    for call in detect_runner_mock.call_args_list:
+        shlex.split(call.args[0])  # raises ValueError() for commands with unbalanced quotes
