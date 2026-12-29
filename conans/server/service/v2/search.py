@@ -19,15 +19,15 @@ def _get_local_infos_min(server_store, ref, list_only):
     for package_id in sorted(subdirs):
         if package_id in result:
             continue
-        if list_only:
-            result[package_id] = {}
-            continue
-        # Read conaninfo
         pref = PkgReference(new_ref, package_id)
         revision_entry = server_store.get_last_package_revision(pref)
         if not revision_entry:
             continue  # server can store empty package-revision list files
         pref.revision = revision_entry.revision
+        if list_only:
+            result[package_id] = {}
+            continue
+        # Read conaninfo
         info_path = os.path.join(server_store.package(pref), CONANINFO)
         if not os.path.exists(info_path):
             raise Exception(f"No conaninfo.txt file for listed {pref}")
