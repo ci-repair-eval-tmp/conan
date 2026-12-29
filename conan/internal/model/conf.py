@@ -268,8 +268,12 @@ class _ConfValue:
             # really know the original value type
             pass
         elif o_type != v_type:
-            raise ConanException("It's not possible to compose {} values "
-                                 "and {} ones.".format(v_type.__name__, o_type.__name__))
+            # Numbers can be composed, even if they are of different types, as self has
+            # precedence and the resulting value is the one with highest priority
+            if not isinstance(self._value, numbers.Number) \
+                    or not isinstance(other._value, numbers.Number):
+                raise ConanException("It's not possible to compose {} values "
+                                     "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
 
     def set_relative_base_folder(self, folder):
