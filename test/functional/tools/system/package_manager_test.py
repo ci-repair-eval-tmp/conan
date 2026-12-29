@@ -25,8 +25,8 @@ def test_apt_check():
                 print("missing:", not_installed)
         """)})
     client.run("create . --name=test --version=1.0 -s:b arch=armv8 -s:h arch=x86")
-    assert "dpkg-query: no packages found matching non-existing1:i386" in client.out
-    assert "dpkg-query: no packages found matching non-existing2:i386" in client.out
+    # Apt.check() uses `dpkg -l`, so the missing packages are only reported through its
+    # return value, which the recipe prints
     assert "missing: ['non-existing1', 'non-existing2']" in client.out
 
 
@@ -53,10 +53,12 @@ def test_apt_install_substitutes():
     client.save({"conanfile.py": conanfile_py.format(installs)})
     client.run("create . --name=test --version=1.0 -c tools.system.package_manager:mode=install "
                "-c tools.system.package_manager:sudo=True", assert_error=True)
-    assert "dpkg-query: no packages found matching non-existing1" in client.out
-    assert "dpkg-query: no packages found matching non-existing2" in client.out
-    assert "dpkg-query: no packages found matching non-existing3" in client.out
-    assert "dpkg-query: no packages found matching non-existing4" in client.out
+    # Every substitute is checked with `dpkg -l` first, and the ones that are missing are
+    # attempted to be installed
+    assert "Command 'sudo apt-get install -y --no-install-recommends " \
+           "non-existing1 non-existing2' failed" in client.out
+    assert "Command 'sudo apt-get install -y --no-install-recommends " \
+           "non-existing3 non-existing4' failed" in client.out
     assert "None of the installs for the package substitutes succeeded." in client.out
 
     client.run_command("sudo apt remove nano -yy")
@@ -91,8 +93,6 @@ def test_build_require():
         """)})
     client.run("create consumer.py --name=consumer --version=1.0 "
                "-s:b arch=armv8 -s:h arch=x86 --build=missing")
-    assert "dpkg-query: no packages found matching non-existing1" in client.out
-    assert "dpkg-query: no packages found matching non-existing2" in client.out
     assert "missing: ['non-existing1', 'non-existing2']" in client.out
 
 
@@ -198,7 +198,7 @@ def test_collect_system_requirements():
         assert {"apt-get": {"install": ["pkg1", "pkg2"],
                             'missing': ['pkg1', 'pkg2']}} == graph2["graph"]["nodes"]["0"]["system_requires"]
 
-    # Default "check" will fail, as dpkg-query not installed
+    # Default "check" will fail, as the packages are not installed
     client.run("graph info . -c tools.system.package_manager:tool=apt-get "
                "-c tools.system.package_manager:mode=check", assert_error=True)
     assert "ERROR: conanfile.py: Error in system_requirements() method, line 11" in client.out
