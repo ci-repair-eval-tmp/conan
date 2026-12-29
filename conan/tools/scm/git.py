@@ -1,11 +1,12 @@
 import fnmatch
 import os
+import tempfile
 
 from conan.api.output import Color
 from conan.tools.files import chdir, update_conandata
 from conan.errors import ConanException
 from conan.internal.model.conf import ConfDefinition
-from conan.internal.util.files import mkdir
+from conan.internal.util.files import mkdir, rmdir
 from conan.internal.util.runners import check_output_runner
 
 
@@ -36,15 +37,16 @@ class Git:
                 self._excluded = conf_excluded
         self._local_url = global_conf.get("core.scm:local_url", choices=["allow", "block"])
 
-    def run(self, cmd, hidden_output=None):
+    def run(self, cmd, hidden_output=None, cwd=None):
         """
         Executes ``git <cmd>``
 
+        :param cwd: Optional folder to run the command in, ``self.folder`` by default.
         :return: The console output of the command.
         """
         print_cmd = cmd if hidden_output is None else cmd.replace(hidden_output, "<hidden>")
         self._conanfile.output.info(f"RUN: git {print_cmd}", fg=Color.BRIGHT_BLUE)
-        with chdir(self._conanfile, self.folder):
+        with chdir(self._conanfile, cwd or self.folder):
             # We tried to use self.conanfile.run(), but it didn't work:
             #  - when using win_bash, crashing because access to .settings (forbidden in source())
             #  - the ``conan source`` command, not passing profiles, buildenv not injected
@@ -113,9 +115,31 @@ class Git:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
-            return True
+            # The commit is not in any of the remote branches known by this repository, the remote
+            # has to be asked for that specific commit. This cannot be done in this repository:
+            # - a plain "fetch --dry-run" of a commit that already exists locally doesn't need to
+            #   ask the remote, so it succeeds even for commits that were never pushed
+            # - forcing it with "--depth" writes the shallow (grafted) state of this repository,
+            #   even with "--dry-run"
+            # So the commit is checked in a temporary empty repository, which always has to ask the
+            # remote, reusing the local config (credentials, url rewrites, etc.) of this one.
+            url = self.get_remote_url(remote=remote)
+            if not url:
+                return False
+            if os.path.exists(url):  # local repos, relative paths are relative to self.folder
+                url = os.path.abspath(os.path.join(self.folder, url)).replace("\\", "/")
+            git_dir = self.run("rev-parse --git-dir").replace("\\", "/")
+            git_config = os.path.join(self.folder, git_dir, "config").replace("\\", "/")
+            include = f'-c include.path="{git_config}" ' if os.path.isfile(git_config) else ""
+            tmp_folder = tempfile.mkdtemp()
+            try:
+                self.run("init .", cwd=tmp_folder)
+                # This will raise if commit not present.
+                self.run(f'{include}fetch --dry-run "{url}" {commit}', cwd=tmp_folder,
+                         hidden_output=url)
+                return True
+            finally:
+                rmdir(tmp_folder)
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
             return False
