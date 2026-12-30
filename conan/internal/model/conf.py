@@ -267,7 +267,8 @@ class _ConfValue:
             # It means any of those values were an "unset" so doing nothing because we don't
             # really know the original value type
             pass
-        elif o_type != v_type:
+        elif o_type != v_type and not (v_type in (int, float) and o_type in (int, float)):
+            # Numeric types are compatible between them, the one with priority is kept
             raise ConanException("It's not possible to compose {} values "
                                  "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
