@@ -581,7 +581,7 @@ class EnvVars:
             self.save_sh(path)
 
         if self._conanfile.conf.get("tools.env:dotenv", check_type=bool):
-            self.save_dotenv(f"{name}.env")
+            self.save_dotenv(os.path.join(self._conanfile.generators_folder, f"{name}.env"))
 
         if self._scope:
             register_env_script(self._conanfile, path, self._scope)
