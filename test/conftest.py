@@ -253,6 +253,7 @@ def _get_individual_tool(name, version):
     if tool.get("platform", tool_platform) != tool_platform:
         return None, None
 
+    requested_version = version
     version = version or tool.get("default")
     tool_version = tool.get(version)
     if tool_version is not None:
@@ -274,10 +275,15 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            # The pinned CI location is not present. For the default version, fall back to
+            # the tool available in PATH. An explicitly requested version cannot be replaced
+            # with another one, so skip those tests instead of failing the whole suite.
+            if requested_version is not None:
+                return False
+            tool_path = None
     else:
-        if version is not None:  # if the version is specified, it should be in the conf
-            return True
+        if requested_version is not None:  # explicit version must be in the conf
+            return False
         tool_path = None
 
     try:
@@ -296,10 +302,10 @@ def _get_individual_tool(name, version):
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
     if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
+        # A configured path that exists but does not contain the executable is a broken
+        # CI installation. If there is no configured path, the tool is simply not
+        # installed on this machine and the tests should be skipped.
+        cached = tool_path is not None
     elif tool_path is not None and tool_path not in exe_found:
         # finds the exe in a path that is not the one set in the conf -> fail
         cached = True
