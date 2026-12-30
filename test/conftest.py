@@ -231,6 +231,14 @@ tools_environments = {
 _cached_tools = {}
 
 
+def _missing_tool_result():
+    # The hardcoded tool locations below describe the conan-tests Docker image used by CI.
+    # In that image a missing tool means the environment is broken and the test must fail.
+    # Outside it (plain runner, developer machine) the tool is just not installed -> skip.
+    in_ci_image = platform.system() == "Linux" and os.getenv("CMAKE_3_15") is not None
+    return True if platform.system() != "Linux" or in_ci_image else False
+
+
 def _get_tool(name, version):
     # None: not cached yet
     # False = tool not available, legally skipped
@@ -274,7 +282,7 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            return _missing_tool_result()
     else:
         if version is not None:  # if the version is specified, it should be in the conf
             return True
@@ -296,13 +304,10 @@ def _get_individual_tool(name, version):
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
     if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
+        cached = _missing_tool_result()
     elif tool_path is not None and tool_path not in exe_found:
-        # finds the exe in a path that is not the one set in the conf -> fail
-        cached = True
+        # finds the exe in a path that is not the one set in the conf
+        cached = _missing_tool_result()
     elif tool_path is None:
         cached = exe_path, tool_env
 

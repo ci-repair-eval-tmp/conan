@@ -3,6 +3,7 @@ import unittest
 
 import pytest
 
+from conan.internal.api.detect.detect_api import detect_gcc_compiler
 from conan.test.utils.tools import TestClient
 
 
@@ -33,4 +34,9 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            # Meson uses the default g++, whose version is not pinned by the tests, so
+            # compare against the compiler actually used instead of hardcoding it
+            gcc, gcc_version, _ = detect_gcc_compiler("g++")
+            self.assertEqual(gcc, "gcc")
+            self.assertIsNotNone(gcc_version)
+            self.assertIn(f"main __GNUC__{gcc_version.major}", self.t.out)
