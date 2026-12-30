@@ -4,6 +4,7 @@ import unittest
 import pytest
 
 from conan.test.utils.tools import TestClient
+from test.functional.utils import check_exe_run
 
 
 @pytest.mark.tool("meson")
@@ -14,23 +15,14 @@ class TestMesonBase(unittest.TestCase):
         self.t = TestClient()
 
     def _check_binary(self):
-        # FIXME: Some values are hardcoded to match the CI setup
         host_arch = self.t.get_default_host_profile().settings['arch']
-        arch_macro = {
-            "gcc": {"armv8": "__aarch64__", "x86_64": "__x86_64__"},
-            "msvc": {"armv8": "_M_ARM64", "x86_64": "_M_X64"}
-        }
-        if platform.system() == "Darwin":
-            self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __apple_build_version__", self.t.out)
-            self.assertIn("main __clang_major__15", self.t.out)
-            # TODO: check why __clang_minor__ seems to be not defined in XCode 12
-            # commented while migrating to XCode12 CI
-            # self.assertIn("main __clang_minor__0", self.t.out)
-        elif platform.system() == "Windows":
-            self.assertIn(f"main {arch_macro['msvc'][host_arch]} defined", self.t.out)
+        system = platform.system()
+        compiler = {"Darwin": "apple-clang", "Windows": "msvc", "Linux": "gcc"}[system]
+        # The compiler version depends on the CI image, so do not hardcode it here.
+        # Check the compiler family and architecture, like other functional tests do.
+        check_exe_run(self.t.out, "main", compiler, None, "Release", host_arch, None)
+        if system == "Darwin":
+            self.assertIn("main __clang_major__", self.t.out)
+        elif system == "Windows":
             self.assertIn("main _MSC_VER19", self.t.out)
             self.assertIn("main _MSVC_LANG2014", self.t.out)
-        elif platform.system() == "Linux":
-            self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)

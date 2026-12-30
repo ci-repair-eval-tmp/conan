@@ -1,6 +1,8 @@
 import os
 import pathlib
 import platform
+import re
+import subprocess
 import uuid
 from shutil import which
 
@@ -35,7 +37,7 @@ tools_locations = {
     'ninja': {
         "1.10.2": {}
     },
-    'meson': {"disabled": True},
+    'meson': {},
     'bazel':  {
         "system": {"path": {'Windows': 'C:/ws/bazel/4.2.0'}},
     }
@@ -233,6 +235,23 @@ tools_environments = {
 _cached_tools = {}
 
 
+def _version_tuple(version):
+    try:
+        return tuple(int(part) for part in re.findall(r"\d+", str(version))[:3])
+    except (TypeError, ValueError):
+        return ()
+
+
+def _cmake_version(exe):
+    try:
+        out = subprocess.check_output([exe, "--version"], stderr=subprocess.DEVNULL,
+                                      universal_newlines=True)
+        match = re.search(r"cmake version\s+(\d+(?:\.\d+)*)", out)
+        return _version_tuple(match.group(1)) if match else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def _get_tool(name, version):
     # None: not cached yet
     # False = tool not available, legally skipped
@@ -275,19 +294,18 @@ def _get_individual_tool(name, version):
         #          }
         if tool_path == "skip-tests":
             return False
-        elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+        if tool_path is not None and not os.path.isdir(tool_path):
+            # The CI-specific location is not available (for example when running
+            # on a plain GitHub runner). Fall back to the tool in the PATH.
+            tool_path = None
     else:
-        if version is not None:  # if the version is specified, it should be in the conf
-            return True
+        # The version is not defined for this platform, use the system tool.
         tool_path = None
 
     try:
         tool_env = tools_environments[name][tool_platform]
     except KeyError:
         tool_env = None
-
-    cached = tool_path, tool_env
 
     # Check this particular tool is installed
     old_environ = None
@@ -297,22 +315,26 @@ def _get_individual_tool(name, version):
     exe = tool.get("exe", name)
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
-    if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
-    elif tool_path is not None and tool_path not in exe_found:
-        # finds the exe in a path that is not the one set in the conf -> fail
-        cached = True
-    elif tool_path is None:
-        cached = exe_path, tool_env
 
     if old_environ is not None:
         os.environ.clear()
         os.environ.update(old_environ)
 
-    return cached
+    if not exe_found:
+        # Tool not available, skip the tests requiring it instead of failing the
+        # whole suite for optional external tools.
+        return False
+    if tool_path is not None and tool_path not in exe_found:
+        # The executable found is not the one configured for this version.
+        return False
+    if tool_path is None:
+        if name == "cmake":
+            installed = _cmake_version(exe_found)
+            requested = _version_tuple(version)
+            if installed is None or (requested and installed < requested):
+                return False
+        return exe_path, tool_env
+    return tool_path, tool_env
 
 
 def pytest_configure(config):
