@@ -3,6 +3,7 @@ import unittest
 
 import pytest
 
+from conan.internal.api.detect import detect_api
 from conan.test.utils.tools import TestClient
 
 
@@ -33,4 +34,10 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            # The GCC version is not fixed by the test, it depends on the host toolchain, so
+            # validate the reported macro against the compiler that Meson actually uses (g++)
+            _, gcc_version, _ = detect_api.detect_gcc_compiler("g++")
+            if gcc_version is None:
+                self.assertIn("main __GNUC__", self.t.out)
+            else:
+                self.assertIn(f"main __GNUC__{gcc_version.major}", self.t.out)
