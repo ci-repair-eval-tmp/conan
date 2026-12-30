@@ -276,7 +276,12 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            # The pinned toolchain location is not present (for example, when the tests are
+            # not run inside the CI image that provides it). Fall back to the tool available
+            # in the system PATH, but keep failing if the tool is not installed at all.
+            if which(tool.get("exe", name)) is None:
+                return True
+            tool_path = None
     else:
         if version is not None:  # if the version is specified, it should be in the conf
             return True

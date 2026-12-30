@@ -15,7 +15,8 @@ class TestMesonBase(unittest.TestCase):
 
     def _check_binary(self):
         # FIXME: Some values are hardcoded to match the CI setup
-        host_arch = self.t.get_default_host_profile().settings['arch']
+        host_profile = self.t.get_default_host_profile()
+        host_arch = host_profile.settings['arch']
         arch_macro = {
             "gcc": {"armv8": "__aarch64__", "x86_64": "__x86_64__"},
             "msvc": {"armv8": "_M_ARM64", "x86_64": "_M_X64"}
@@ -33,4 +34,5 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            gcc_major = host_profile.settings['compiler.version'].split(".")[0]
+            self.assertIn(f"main __GNUC__{gcc_major}", self.t.out)
