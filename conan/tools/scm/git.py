@@ -95,7 +95,7 @@ class Git:
     def commit_in_remote(self, commit, remote="origin"):
         """
         Checks that the given commit exists in the remote, with ``branch -r --contains <commit>``
-        and checking an occurrence of a branch in that remote exists.
+        and checking the remote refs with ``ls-remote``.
 
         :param commit: Commit to check.
         :param remote: Name of the remote git repository ('origin' by default).
@@ -111,6 +111,23 @@ class Git:
                 return True
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
+
+        # The commit could be a tag or the tip of a remote branch not present in the local
+        # remote branches, for example in a shallow clone
+        try:
+            remote_refs = self.run(f"ls-remote {remote}")
+            if any(ref.split(maxsplit=1)[0] == commit for ref in remote_refs.splitlines()):
+                return True
+        except Exception:
+            pass
+
+        # If the commit is already in the local repository, a dry-run fetch would succeed
+        # without checking that the remote has it, so it cannot be used to validate it
+        try:
+            self.run(f"cat-file -e {commit}^{{commit}}")
+            return False
+        except Exception:
+            pass
 
         try:
             # This will raise if commit not present.
