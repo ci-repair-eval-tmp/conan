@@ -410,6 +410,7 @@ class EnvVars:
         for varname, varvalues in self._values.items():
             value = varvalues.get_str("${{{name}}}", subsystem=self._subsystem, pathsep=self._pathsep,
                                       root_path=abs_base_path, script_path=new_path)
+            value = value.replace('"', '\\"')
             result.append('{}="{}"'.format(varname, value))
         content = "\n".join(result)
         save(file_location, content)
@@ -581,7 +582,8 @@ class EnvVars:
             self.save_sh(path)
 
         if self._conanfile.conf.get("tools.env:dotenv", check_type=bool):
-            self.save_dotenv(f"{name}.env")
+            dotenv_path = os.path.join(self._conanfile.generators_folder, f"{name}.env")
+            self.save_dotenv(dotenv_path)
 
         if self._scope:
             register_env_script(self._conanfile, path, self._scope)
