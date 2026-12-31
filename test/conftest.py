@@ -1,6 +1,8 @@
 import os
 import pathlib
 import platform
+import re
+import subprocess
 import uuid
 from shutil import which
 
@@ -206,6 +208,33 @@ tools_locations = {
 # TODO: Make this match the default tools (compilers) above automatically
 
 
+def _detect_system_cmake_version():
+    """ When the CI-specific CMake installation is not present (for example when
+    running the tests on a plain machine) use the system CMake and make it the
+    default version so tests do not try to load a non-existing path.
+    """
+    cmake = tools_locations["cmake"]
+    default_path = cmake[cmake["default"]]["path"].get(platform.system())
+    if default_path is None or os.path.isdir(default_path):
+        return None
+    cmake_exe = which("cmake")
+    if cmake_exe is None:
+        return None
+    try:
+        output = subprocess.check_output([cmake_exe, "--version"],
+                                         universal_newlines=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    match = re.search(r"cmake version (\d+\.\d+)", output)
+    return match.group(1) if match else None
+
+
+_system_cmake_version = _detect_system_cmake_version()
+if _system_cmake_version:
+    tools_locations["cmake"][_system_cmake_version] = {}
+    tools_locations["cmake"]["default"] = _system_cmake_version
+
+
 try:
     from test.conftest_user import tools_locations as user_tool_locations
 
@@ -255,6 +284,7 @@ def _get_individual_tool(name, version):
     if tool.get("platform", tool_platform) != tool_platform:
         return None, None
 
+    requested_version = version
     version = version or tool.get("default")
     tool_version = tool.get(version)
     if tool_version is not None:
@@ -276,10 +306,16 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            if requested_version is not None:
+                # An explicitly requested version is not installed, skip the test
+                return False
+            # No explicit version was requested, try the tool available in the system
+            tool_path = None
     else:
-        if version is not None:  # if the version is specified, it should be in the conf
-            return True
+        if version is not None and requested_version is not None:
+            # An explicitly requested version is not configured, skip the test
+            return False
+        # The default version does not have a configured path, use the system tool
         tool_path = None
 
     try:
@@ -298,10 +334,9 @@ def _get_individual_tool(name, version):
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
     if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
+        # If the configured path was missing we already decided to skip. A missing
+        # executable in an existing configured path is a broken tool installation.
+        cached = True if tool_path is not None else False
     elif tool_path is not None and tool_path not in exe_found:
         # finds the exe in a path that is not the one set in the conf -> fail
         cached = True
