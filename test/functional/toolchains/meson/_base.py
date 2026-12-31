@@ -3,6 +3,7 @@ import unittest
 
 import pytest
 
+from conan.internal.api.detect import detect_api
 from conan.test.utils.tools import TestClient
 
 
@@ -33,4 +34,5 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            _, gcc_version, _ = detect_api.detect_gcc_compiler()
+            self.assertIn(f"main __GNUC__{gcc_version.major}", self.t.out)
