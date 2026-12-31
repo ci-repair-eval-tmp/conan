@@ -23,11 +23,13 @@ def test_apt_check():
                 apt = Apt(self)
                 not_installed = apt.check(["non-existing1", "non-existing2"])
                 print("missing:", not_installed)
+                print("checking:", apt.get_package_name("non-existing1"))
+                print("checking:", apt.get_package_name("non-existing2"))
         """)})
     client.run("create . --name=test --version=1.0 -s:b arch=armv8 -s:h arch=x86")
-    assert "dpkg-query: no packages found matching non-existing1:i386" in client.out
-    assert "dpkg-query: no packages found matching non-existing2:i386" in client.out
     assert "missing: ['non-existing1', 'non-existing2']" in client.out
+    assert "checking: non-existing1:i386" in client.out
+    assert "checking: non-existing2:i386" in client.out
 
 
 @pytest.mark.tool("apt_get")
@@ -53,10 +55,10 @@ def test_apt_install_substitutes():
     client.save({"conanfile.py": conanfile_py.format(installs)})
     client.run("create . --name=test --version=1.0 -c tools.system.package_manager:mode=install "
                "-c tools.system.package_manager:sudo=True", assert_error=True)
-    assert "dpkg-query: no packages found matching non-existing1" in client.out
-    assert "dpkg-query: no packages found matching non-existing2" in client.out
-    assert "dpkg-query: no packages found matching non-existing3" in client.out
-    assert "dpkg-query: no packages found matching non-existing4" in client.out
+    assert "Command 'sudo apt-get install -y --no-install-recommends " \
+           "non-existing1 non-existing2' failed" in client.out
+    assert "Command 'sudo apt-get install -y --no-install-recommends " \
+           "non-existing3 non-existing4' failed" in client.out
     assert "None of the installs for the package substitutes succeeded." in client.out
 
     client.run_command("sudo apt remove nano -yy")
@@ -81,6 +83,8 @@ def test_build_require():
                 apt = Apt(self)
                 not_installed = apt.check(["non-existing1", "non-existing2"])
                 print("missing:", not_installed)
+                print("checking:", apt.get_package_name("non-existing1"))
+                print("checking:", apt.get_package_name("non-existing2"))
         """)})
     client.run("export tool_require.py --name=tool_require --version=1.0")
     client.save({"consumer.py": textwrap.dedent("""
@@ -91,9 +95,9 @@ def test_build_require():
         """)})
     client.run("create consumer.py --name=consumer --version=1.0 "
                "-s:b arch=armv8 -s:h arch=x86 --build=missing")
-    assert "dpkg-query: no packages found matching non-existing1" in client.out
-    assert "dpkg-query: no packages found matching non-existing2" in client.out
     assert "missing: ['non-existing1', 'non-existing2']" in client.out
+    assert "checking: non-existing1" in client.out
+    assert "checking: non-existing2" in client.out
 
 
 @pytest.mark.tool("brew")
