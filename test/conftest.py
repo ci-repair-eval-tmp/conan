@@ -255,6 +255,9 @@ def _get_individual_tool(name, version):
     if tool.get("platform", tool_platform) != tool_platform:
         return None, None
 
+    # An explicit version must be honored, but when no version is requested the default is just
+    # a preference: if that pinned location is not installed, fall back to the tool in the PATH
+    explicit_version = version is not None
     version = version or tool.get("default")
     tool_version = tool.get(version)
     if tool_version is not None:
@@ -276,7 +279,9 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            if explicit_version:
+                return True
+            tool_path = None
     else:
         if version is not None:  # if the version is specified, it should be in the conf
             return True
