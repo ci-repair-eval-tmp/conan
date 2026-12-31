@@ -1,3 +1,4 @@
+import os
 import platform
 import textwrap
 
@@ -15,6 +16,9 @@ class TestToolsCustomVersions:
         client = TestClient()
         client.run_command('cmake --version')
         default_cmake_version = tools_locations["cmake"]["default"]
+        cmake_path = tools_locations["cmake"][default_cmake_version]["path"].get(platform.system())
+        if cmake_path is not None and not os.path.isdir(cmake_path):
+            pytest.skip("Configured default CMake version is not available")
         assert "cmake version {}".format(default_cmake_version) in client.out
 
     @pytest.mark.tool("cmake", "3.19")

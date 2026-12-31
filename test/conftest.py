@@ -249,6 +249,7 @@ def _get_individual_tool(name, version):
     if tool.get("disabled"):
         return False
 
+    requested_version = version
     tool_platform = platform.system()
     if tool.get("platform", tool_platform) != tool_platform:
         return None, None
@@ -274,7 +275,12 @@ def _get_individual_tool(name, version):
         if tool_path == "skip-tests":
             return False
         elif tool_path is not None and not os.path.isdir(tool_path):
-            return True
+            if requested_version is not None:
+                # An exact version was requested but that installation is not present
+                return False
+            # The configured location is normally provided by the CI image. When it is
+            # not present, fall back to the tool available in the system PATH.
+            tool_path = None
     else:
         if version is not None:  # if the version is specified, it should be in the conf
             return True
@@ -296,10 +302,9 @@ def _get_individual_tool(name, version):
     exe_found = which(exe)  # TODO: This which doesn't detect version either
     exe_path = str(pathlib.Path(exe_found).parent) if exe_found else None
     if not exe_found:
-        cached = True
-        if tool_path is None:
-            # will fail the test, not exe found and path None
-            cached = True
+        # A configured location without the executable is a broken setup, while a tool
+        # that is simply not installed can be skipped
+        cached = tool_path is not None
     elif tool_path is not None and tool_path not in exe_found:
         # finds the exe in a path that is not the one set in the conf -> fail
         cached = True
