@@ -268,8 +268,17 @@ class _ConfValue:
             # really know the original value type
             pass
         elif o_type != v_type:
-            raise ConanException("It's not possible to compose {} values "
-                                 "and {} ones.".format(v_type.__name__, o_type.__name__))
+            # Numbers can be defined with different Python types (int, float), for instance
+            # "8.1" is a float while "10" is an int. They are compatible and can be composed,
+            # keeping the value with precedence. Booleans are not considered numbers here, as
+            # mixing booleans and other numbers is likely a user error.
+            both_numbers = (isinstance(self._value, numbers.Number)
+                            and isinstance(other._value, numbers.Number)
+                            and not isinstance(self._value, bool)
+                            and not isinstance(other._value, bool))
+            if not both_numbers:
+                raise ConanException("It's not possible to compose {} values "
+                                     "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
 
     def set_relative_base_folder(self, folder):
