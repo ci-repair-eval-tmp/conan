@@ -3,6 +3,7 @@ import unittest
 
 import pytest
 
+from conan.internal.api.detect.detect_api import detect_default_compiler, default_compiler_version
 from conan.test.utils.tools import TestClient
 
 
@@ -33,4 +34,7 @@ class TestMesonBase(unittest.TestCase):
             self.assertIn("main _MSVC_LANG2014", self.t.out)
         elif platform.system() == "Linux":
             self.assertIn(f"main {arch_macro['gcc'][host_arch]} defined", self.t.out)
-            self.assertIn("main __GNUC__9", self.t.out)
+            compiler, version, _ = detect_default_compiler()
+            compiler_version = default_compiler_version(compiler, version)
+            macro = "__clang_major__" if compiler == "clang" else "__GNUC__"
+            self.assertIn(f"main {macro}{compiler_version}", self.t.out)
