@@ -1,5 +1,6 @@
 import fnmatch
 import os
+import tempfile
 
 from conan.api.output import Color
 from conan.tools.files import chdir, update_conandata
@@ -112,9 +113,20 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
+        # The fetch check cannot be done in the current repository:
+        # - Using ``--depth=1`` makes git write a ``.git/shallow`` entry even with ``--dry-run``,
+        #   turning the current commit into a "grafted" one (conan-io/conan#18295).
+        # - Without it, the fetch can succeed just because the commit objects already exist
+        #   locally, even if the remote does not contain the commit.
+        # An empty temporary repository has no local objects, so only the remote is checked,
+        # while still using the current repository configuration (remotes, credentials, etc).
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
+            git_config = self.run("rev-parse --git-path config")
+            git_config = os.path.abspath(os.path.join(self.folder, git_config))
+            with tempfile.TemporaryDirectory() as tmp:
+                self.run(f'init "{tmp}"')
+                self.run(f'--git-dir "{tmp}/.git" -c include.path="{git_config}" '
+                         f'fetch --dry-run {remote} {commit}')
             return True
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
