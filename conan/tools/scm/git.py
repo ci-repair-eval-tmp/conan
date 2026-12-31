@@ -112,13 +112,21 @@ class Git:
         except Exception as e:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
-        try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
-            return True
-        except (Exception,):
-            # Don't raise an error because the fetch could fail for many more reasons than the branch.
-            return False
+        # The commit is not in any remote branch. It could still be in a shallow clone
+        # where the history is not available locally, so query the remote in that case.
+        # Do not use a shallow fetch in a full clone, because it would make the local
+        # repository shallow (grafted), and it can also succeed for local-only commits
+        # if the object already exists locally.
+        if self.run("rev-parse --is-shallow-repository").strip() == "true":
+            try:
+                # This will raise if commit not present in the remote.
+                self.run(f"fetch {remote} --dry-run --depth=1 {commit}")
+                return True
+            except (Exception,):
+                # Don't raise an error because the fetch could fail for many more reasons
+                # than the branch.
+                return False
+        return False
 
     def is_dirty(self, repository=False):
         """
