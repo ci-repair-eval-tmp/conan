@@ -268,8 +268,14 @@ class _ConfValue:
             # really know the original value type
             pass
         elif o_type != v_type:
-            raise ConanException("It's not possible to compose {} values "
-                                 "and {} ones.".format(v_type.__name__, o_type.__name__))
+            # int and float are compatible numeric types, the value with priority is kept
+            numeric_types = (int, float)
+            if not (isinstance(self._value, numeric_types) and
+                    isinstance(other._value, numeric_types) and
+                    not isinstance(self._value, bool) and
+                    not isinstance(other._value, bool)):
+                raise ConanException("It's not possible to compose {} values "
+                                     "and {} ones.".format(v_type.__name__, o_type.__name__))
         # TODO: In case of any other object types?
 
     def set_relative_base_folder(self, folder):
