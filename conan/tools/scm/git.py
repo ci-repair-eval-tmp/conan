@@ -113,9 +113,18 @@ class Git:
             raise ConanException("Unable to check remote commit in '%s': %s" % (self.folder, str(e)))
 
         try:
-            # This will raise if commit not present.
-            self.run(f"fetch {remote} --dry-run {commit}")
-            return True
+            if self.run("rev-parse --is-shallow-repository") == "true":
+                # In a shallow clone the commit might not be present locally, so it is necessary
+                # to ask the remote. ``--depth=1`` makes git actually validate the commit against
+                # the remote; without it, a commit that only exists locally is considered valid.
+                self.run(f"fetch {remote} --dry-run --depth=1 {commit}")
+                return True
+            # A plain ``fetch --dry-run`` succeeds for commits that exist locally, even when they
+            # were never pushed, so check the advertised remote refs instead. This also avoids the
+            # ``grafted`` marker that a shallow fetch can leave behind in a full clone.
+            remote_refs = self.run(f"ls-remote {remote}")
+            return any(line.split()[0].startswith(commit)
+                       for line in remote_refs.splitlines())
         except (Exception,):
             # Don't raise an error because the fetch could fail for many more reasons than the branch.
             return False
